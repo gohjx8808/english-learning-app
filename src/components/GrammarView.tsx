@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
-import { BilingualText } from './BilingualText';
+import { BilingualText, uiLabel } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface GrammarViewProps {
@@ -113,7 +113,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Grammar Mastery · A2 核心语法
+            {uiLabel('Grammar Mastery', 'A2 核心语法', bilingualMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Structured explanations, formulas, common pitfalls, and 5 interactive exercises per topic.
@@ -134,7 +134,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
         {/* Left Column: Topics Sidebar */}
         <div className="lg:col-span-1 space-y-2 bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider px-2 block mb-2">
-            12 Grammar Topics · 语法专题
+            {uiLabel(`${lessons.length} Grammar Topics`, '语法专题', bilingualMode)}
           </span>
 
           <div className="space-y-1">
@@ -271,7 +271,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                    Grammar Rule · 语法释义
+                    {uiLabel('Grammar Rule', '语法释义', bilingualMode)}
                   </span>
                   <TTSButton
                     text={activeLesson.explanationEn}
@@ -293,7 +293,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               {/* Sentence Structures / Formulas */}
               <div className="space-y-3">
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                  Sentence Structures & Formulas · 句型结构
+                  {uiLabel('Sentence Structures & Formulas', '句型结构', bilingualMode)}
                 </span>
                 <div className="space-y-2">
                   {activeLesson.structures.map((st, i) => (
@@ -316,7 +316,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                   onClick={() => setActiveTab('examples')}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                 >
-                  <span>See Examples (例句)</span>
+                  <span>{uiLabel('See Examples', '例句', bilingualMode, 'parens')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -331,7 +331,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               {/* Positive Examples */}
               <div className="space-y-2.5">
                 <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block">
-                  Positive Examples · 肯定例句
+                  {uiLabel('Positive Examples', '肯定例句', bilingualMode)}
                 </span>
                 <div className="space-y-2">
                   {activeLesson.positiveExamples.map((ex, i) => (
@@ -357,7 +357,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               {/* Negative Examples */}
               <div className="space-y-2.5">
                 <span className="text-xs font-bold text-rose-700 uppercase tracking-wider block">
-                  Negative Examples · 否定例句
+                  {uiLabel('Negative Examples', '否定例句', bilingualMode)}
                 </span>
                 <div className="space-y-2">
                   {activeLesson.negativeExamples.map((ex, i) => (
@@ -383,7 +383,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               {/* Question Examples */}
               <div className="space-y-2.5">
                 <span className="text-xs font-bold text-indigo-700 uppercase tracking-wider block">
-                  Question Examples · 疑问例句
+                  {uiLabel('Question Examples', '疑问例句', bilingualMode)}
                 </span>
                 <div className="space-y-2">
                   {activeLesson.questionExamples.map((ex, i) => (
@@ -411,7 +411,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                   onClick={() => setActiveTab('mistakes')}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                 >
-                  <span>Review Common Mistakes (常见易错点)</span>
+                  <span>{uiLabel('Review Common Mistakes', '常见易错点', bilingualMode, 'parens')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -423,7 +423,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
           {activeTab === 'mistakes' && (
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                Common Mistakes to Avoid · 典型错误与警示
+                {uiLabel('Common Mistakes to Avoid', '典型错误与警示', bilingualMode)}
               </span>
 
               <div className="space-y-3">
@@ -474,7 +474,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                   onClick={() => setActiveTab('exercises')}
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shadow-xs"
                 >
-                  <span>Start 5 Exercises (进入专练)</span>
+                  <span>{uiLabel('Start 5 Exercises', '进入专练', bilingualMode, 'parens')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -488,7 +488,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Interactive Exercises · 课后针对练习
+                    {uiLabel('Interactive Exercises', '课后针对练习', bilingualMode)}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Select the best option for each question and submit for instant feedback.

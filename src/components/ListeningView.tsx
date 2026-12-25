@@ -25,6 +25,7 @@ import {
 import { NATURAL_VOICE_OPTIONS } from '../services/speech';
 import { saveAudioFile, getAudioFile } from '../services/storage';
 import { TTSButton } from './TTSButton';
+import { BilingualText, uiLabel, isChineseVisible } from './BilingualText';
 import { useTTS } from '../context/TTSContext';
 
 interface ListeningViewProps {
@@ -387,7 +388,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Listening Practice · 听力训练
+              {uiLabel('Listening Practice', '听力训练', bilingualMode)}
             </h1>
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-sky-500" />
@@ -405,7 +406,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Custom Lesson (添加课程)</span>
+            <span>{uiLabel('Add Custom Lesson', '添加课程', bilingualMode, 'parens')}</span>
           </button>
         </div>
       </div>
@@ -455,7 +456,11 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                       {activeLesson.level}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">{activeLesson.titleZh}</p>
+                  <BilingualText
+                    text={activeLesson.titleZh}
+                    mode={bilingualMode}
+                    className="text-xs text-slate-500 mt-1"
+                  />
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -658,7 +663,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                     title="Loop current sentence continuously"
                   >
                     <Repeat className="w-3.5 h-3.5" />
-                    <span>Repeat (单句循环)</span>
+                    <span>{uiLabel('Repeat', '单句循环', bilingualMode, 'parens')}</span>
                   </button>
 
                 </div>
@@ -707,7 +712,11 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                     title="Hide transcript to test pure listening comprehension"
                   >
                     {isBlindTestMode ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span>{isBlindTestMode ? 'Exit Blind Test' : 'Blind Test Mode (盲听测试)'}</span>
+                    <span>
+                      {isBlindTestMode
+                        ? 'Exit Blind Test'
+                        : uiLabel('Blind Test Mode', '盲听测试', bilingualMode, 'parens')}
+                    </span>
                   </button>
 
                   {!isBlindTestMode && (
@@ -729,7 +738,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                   </div>
                   <div>
                     <h4 className="text-base font-bold text-slate-800">
-                      Blind Comprehension Mode Active (盲听训练进行中)
+                      {uiLabel('Blind Comprehension Mode Active', '盲听训练进行中', bilingualMode, 'parens')}
                     </h4>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
                       Transcript is hidden. Focus purely on auditory comprehension, rhythm, and sentence stress. Click "Exit Blind Test" whenever you want to check the text.
@@ -806,7 +815,7 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 <h3 className="text-sm font-bold text-slate-900">
-                  Voice Technology · 语音引擎
+                  {uiLabel('Voice Technology', '语音引擎', bilingualMode)}
                 </h3>
               </div>
 
@@ -868,7 +877,11 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
                           title="Pronounce word"
                         />
                       </div>
-                      <p className="text-slate-600 mt-1">{vocab.meaningZh}</p>
+                      <BilingualText
+                        text={vocab.meaningZh}
+                        mode={bilingualMode}
+                        className="text-slate-600 mt-1"
+                      />
                     </div>
                   </div>
                 ))}
@@ -911,13 +924,13 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  Chinese Title (中文标题)
+                  {uiLabel('Chinese Title', '中文标题', bilingualMode, 'parens')}
                 </label>
                 <input
                   type="text"
                   value={editTitleZh}
                   onChange={(e) => setEditTitleZh(e.target.value)}
-                  placeholder="e.g. 机场值机与行李托运"
+                  placeholder={isChineseVisible(bilingualMode) ? 'e.g. 机场值机与行李托运' : 'Optional Chinese translation of the title'}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-sky-500 text-sm"
                 />
               </div>
@@ -938,26 +951,34 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  English Transcript & Chinese (format: English sentence // 中文翻译)
+                  {isChineseVisible(bilingualMode)
+                    ? 'English Transcript & Chinese (format: English sentence // 中文翻译)'
+                    : 'English Transcript & Optional Translation (format: English // Translation)'}
                 </label>
                 <textarea
                   rows={5}
                   value={editSentencesText}
                   onChange={(e) => setEditSentencesText(e.target.value)}
-                  placeholder="Person A: Good morning! // 早上好！"
+                  placeholder={isChineseVisible(bilingualMode)
+                    ? 'Person A: Good morning! // 早上好！'
+                    : 'Person A: Good morning! // Optional translation'}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-sky-500 text-xs font-mono"
                 />
               </div>
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  Key Vocabulary (format: word: 中文含义)
+                  {isChineseVisible(bilingualMode)
+                    ? 'Key Vocabulary (format: word: 中文含义)'
+                    : 'Key Vocabulary (format: word: meaning)'}
                 </label>
                 <textarea
                   rows={3}
                   value={editVocabText}
                   onChange={(e) => setEditVocabText(e.target.value)}
-                  placeholder="itinerary: 行程路线单"
+                  placeholder={isChineseVisible(bilingualMode)
+                    ? 'itinerary: 行程路线单'
+                    : 'itinerary: travel schedule or route plan'}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-sky-500 text-xs font-mono"
                 />
               </div>

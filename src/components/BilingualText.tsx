@@ -1,6 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { UserSettings } from '../types';
 
+export function isChineseVisible(mode?: UserSettings['bilingualMode']): boolean {
+  return !mode || mode === 'both';
+}
+
+export function uiLabel(
+  en: string,
+  zh: string,
+  mode?: UserSettings['bilingualMode'],
+  separator: 'dot' | 'parens' = 'dot'
+): string {
+  if (!isChineseVisible(mode) || !zh) return en;
+  return separator === 'parens' ? `${en} (${zh})` : `${en} · ${zh}`;
+}
+
 interface BilingualTextProps {
   text: string;
   mode?: UserSettings['bilingualMode'];
@@ -15,7 +29,7 @@ export const BilingualText: React.FC<BilingualTextProps> = ({
   mode = 'both',
   className = 'text-xs text-slate-500',
   buttonClassName = 'text-[11px] text-slate-400 hover:text-sky-600 underline decoration-dotted underline-offset-2 cursor-pointer transition-colors',
-  label = 'Show Chinese · 显示中文',
+  label = 'Show Chinese',
   as = 'p',
 }) => {
   const [revealed, setRevealed] = useState(false);

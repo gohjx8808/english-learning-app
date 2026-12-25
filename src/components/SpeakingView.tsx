@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { speakText, evaluateSpokenSentence } from '../services/speech';
 import { TTSButton } from './TTSButton';
-import { BilingualText } from './BilingualText';
+import { BilingualText, uiLabel, isChineseVisible } from './BilingualText';
 
 interface SpeakingViewProps {
   items: SpeakingItem[];
@@ -272,6 +272,8 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
 
   const itemStats = progress.speakingPractices[currentItem?.id];
 
+  const bilingualMode = progress.settings.bilingualMode;
+
   return (
     <div className="space-y-6">
       
@@ -279,7 +281,7 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Speaking & Pronunciation · 口语表达
+            {uiLabel('Speaking & Pronunciation', '口语表达', bilingualMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Listen to native pronunciation, practice out loud, and receive real-time accuracy scoring.
@@ -403,7 +405,11 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
                   {isListening ? 'Listening... Speak now!' : 'Click the microphone to repeat sentence'}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  {isListening ? 'Click again when finished' : '点击麦克风开始朗读，浏览器将实时评测'}
+                  {isListening
+                    ? 'Click again when finished'
+                    : isChineseVisible(bilingualMode)
+                    ? '点击麦克风开始朗读，浏览器将实时评测'
+                    : 'Real-time pronunciation feedback in your browser'}
                 </p>
               </div>
 
@@ -414,7 +420,7 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
                     <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <p className="font-semibold text-slate-900">
-                        Microphone Permission Required (麦克风权限提示)
+                        {uiLabel('Microphone Permission Required', '麦克风权限提示', bilingualMode, 'parens')}
                       </p>
                       <p className="text-amber-800 leading-relaxed">
                         Your browser blocked microphone access. In Chrome or Edge, click the <strong>site info icon (lock or tune icon)</strong> in the browser URL address bar and set <strong>Microphone</strong> to <strong>Allow</strong>.
@@ -428,7 +434,9 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
                       disabled={isRequestingPermission}
                       className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      {isRequestingPermission ? 'Requesting...' : 'Request Permission (请求麦克风)'}
+                      {isRequestingPermission
+                        ? 'Requesting...'
+                        : uiLabel('Request Permission', '请求麦克风', bilingualMode, 'parens')}
                     </button>
                     <span className="text-[11px] text-amber-700">or use self-rating below</span>
                   </div>
@@ -438,7 +446,9 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
               {/* Self-Rating Star Evaluator (Always available as practical fallback or extra practice) */}
               <div className="pt-2 p-3 bg-slate-50/80 rounded-2xl border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                 <div className="text-left">
-                  <span className="font-semibold text-slate-800 block">Self-Evaluation Mode (自主评测)</span>
+                  <span className="font-semibold text-slate-800 block">
+                    {uiLabel('Self-Evaluation Mode', '自主评测', bilingualMode, 'parens')}
+                  </span>
                   <span className="text-slate-400 text-[11px]">Read aloud, then rate how clearly you pronounced:</span>
                 </div>
 
@@ -471,7 +481,7 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
               {spokenTranscript && (
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-2 animate-in fade-in duration-150">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Recognized Speech (实时识别内容)
+                    {uiLabel('Recognized Speech', '实时识别内容', bilingualMode, 'parens')}
                   </span>
                   <p className="text-sm font-medium text-slate-800 italic">
                     “{spokenTranscript}”
@@ -503,7 +513,9 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
                   {/* Word-by-word token analysis */}
                   <div>
                     <span className="text-[11px] font-semibold text-slate-500 block mb-1">
-                      Word Matching Breakdown (绿字为准确识别，灰字需加强发音清晰度):
+                      {isChineseVisible(bilingualMode)
+                        ? 'Word Matching Breakdown (绿字为准确识别，灰字需加强发音清晰度):'
+                        : 'Word Matching Breakdown (green = recognized clearly, gray = practice pronunciation):'}
                     </span>
                     <div className="flex flex-wrap gap-1.5 text-sm">
                       {evaluation.tokenAnalysis.map((tok, i) => (

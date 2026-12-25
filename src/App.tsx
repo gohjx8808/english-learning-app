@@ -26,6 +26,7 @@ import { ProgressView } from './components/ProgressView';
 import { SettingsView } from './components/SettingsView';
 import { TTSProvider } from './context/TTSContext';
 import { GlobalTTSPlayer } from './components/GlobalTTSPlayer';
+import { isChineseVisible } from './components/BilingualText';
 import { UserSettings } from './types';
 
 const CUSTOM_LESSONS_KEY = 'my_english_custom_lessons_v1';
@@ -154,6 +155,7 @@ export default function App() {
           goalMinutes={progress.settings.dailyGoalMinutes}
           isTimerRunning={isTimerRunning}
           onToggleTimer={handleToggleTimer}
+          bilingualMode={progress.settings.bilingualMode}
         />
 
         {/* Main Content Container with Desktop Baseline */}
@@ -248,8 +250,12 @@ export default function App() {
             </div>
             <div className="flex items-center gap-4 text-slate-400">
               <span>15–30 min Daily Habit</span>
-              <span aria-hidden="true">·</span>
-              <span>Bilingual Support (简体中文)</span>
+              {isChineseVisible(progress.settings.bilingualMode) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Bilingual Support (简体中文)</span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <button
                 onClick={() => setCurrentTab('settings')}

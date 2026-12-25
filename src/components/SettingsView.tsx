@@ -26,6 +26,7 @@ import {
 } from '../services/speech';
 import { normalizeUserProgress } from '../services/storage';
 import { useTTS } from '../context/TTSContext';
+import { uiLabel, isChineseVisible } from './BilingualText';
 
 interface SettingsViewProps {
   progress: UserProgress;
@@ -260,6 +261,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
+  const uiMode = progress.settings.bilingualMode;
+  const showUiZh = isChineseVisible(uiMode);
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       
@@ -267,7 +271,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Settings & Voice Preferences · 学习设置
+            {uiLabel('Settings & Voice Preferences', '学习设置', uiMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Choose high-quality human-like teacher voices, manage audio cache, and customize your study plan.
@@ -307,7 +311,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-500" />
             <h2 className="text-sm font-bold text-slate-900">
-              Teacher Voice Selection · 英语名师原声
+              {uiLabel('Teacher Voice Selection', '英语名师原声', uiMode)}
             </h2>
           </div>
           <span className="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
@@ -370,7 +374,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     }`}
                   >
                     <Volume2 className="w-3.5 h-3.5" />
-                    <span>{isPreviewing ? 'Playing...' : 'Preview (试听)'}</span>
+                    <span>{isPreviewing ? 'Playing...' : uiLabel('Preview', '试听', uiMode, 'parens')}</span>
                   </button>
                 </div>
               </div>
@@ -382,7 +386,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="pt-2 border-t border-slate-100 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-slate-700">
-              Playback Speed · 语速控制 (Natural Pitch Preserved)
+              {showUiZh
+                ? 'Playback Speed · 语速控制 (Natural Pitch Preserved)'
+                : 'Playback Speed (Natural Pitch Preserved)'}
             </span>
             <span className="font-bold text-sky-600">{settings.speechRate}x</span>
           </div>
@@ -415,7 +421,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-emerald-600" />
             <h2 className="text-sm font-bold text-slate-900">
-              Persistent Audio Cache & Free-Tier Optimization · 离线音频缓存与限额保护
+              {uiLabel('Persistent Audio Cache & Free-Tier Optimization', '离线音频缓存与限额保护', uiMode)}
             </h2>
           </div>
           <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -505,7 +511,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-semibold text-xs text-slate-800">
               <Radio className="w-3.5 h-3.5 text-sky-600" />
-              <span>Preferred Fallback System Voice · 本地系统备用语音</span>
+              <span>{uiLabel('Preferred Fallback System Voice', '本地系统备用语音', uiMode)}</span>
             </div>
             <button
               type="button"
@@ -517,7 +523,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }`}
             >
               <Volume2 className="w-3.5 h-3.5" />
-              <span>{previewingSystemVoice ? 'Playing...' : 'Test Voice (测试系统音)'}</span>
+              <span>{previewingSystemVoice ? 'Playing...' : uiLabel('Test Voice', '测试系统音', uiMode, 'parens')}</span>
             </button>
           </div>
 
@@ -545,14 +551,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <User className="w-4 h-4 text-sky-600" />
           <h2 className="text-sm font-bold text-slate-900">
-            Learner Profile & Goals · 学习者档案与每日目标
+            {uiLabel('Learner Profile & Goals', '学习者档案与每日目标', uiMode)}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div>
             <label className="font-semibold text-slate-700 block mb-1">
-              Your Name / Nickname (称呼)
+              {uiLabel('Your Name / Nickname', '称呼', uiMode, 'parens')}
             </label>
             <input
               type="text"
@@ -564,7 +570,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div>
             <label className="font-semibold text-slate-700 block mb-1">
-              Daily Study Goal (每日学习目标时长)
+              {uiLabel('Daily Study Goal', '每日学习目标时长', uiMode, 'parens')}
             </label>
             <div className="grid grid-cols-4 gap-2">
               {[10, 15, 20, 30].map((min) => (
@@ -591,15 +597,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <Languages className="w-4 h-4 text-sky-600" />
           <h2 className="text-sm font-bold text-slate-900">
-            Bilingual Preference & Sound Effects · 双语显示与音效
+            {uiLabel('Bilingual Preference & Sound Effects', '双语显示与音效', uiMode)}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           {[
-            { id: 'both', label: 'Bilingual (Default)', zh: '总是显示中英双语' },
-            { id: 'click', label: 'Click to Reveal', zh: '点击才显示中文' },
-            { id: 'english-only', label: 'English Immersion', zh: '纯英文沉浸模式' },
+            { id: 'both', label: 'Bilingual (Default)', zh: '总是显示中英双语', desc: 'Always show English & Chinese' },
+            { id: 'click', label: 'Click to Reveal', zh: '点击才显示中文', desc: 'Hide Chinese until clicked' },
+            { id: 'english-only', label: 'English Immersion', zh: '纯英文沉浸模式', desc: 'Pure English everywhere' },
           ].map((mode) => (
             <button
               key={mode.id}
@@ -612,7 +618,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }`}
             >
               <div className="font-bold text-xs">{mode.label}</div>
-              <div className="text-[11px] text-slate-500">{mode.zh}</div>
+              <div className="text-[11px] text-slate-500">{showUiZh ? mode.zh : mode.desc}</div>
             </button>
           ))}
         </div>
@@ -625,7 +631,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <VolumeX className="w-4 h-4 text-slate-400 shrink-0" />
             )}
             <div>
-              <div className="text-xs font-bold text-slate-800">Quiz Sound Effects · 练习提示音效</div>
+              <div className="text-xs font-bold text-slate-800">
+                {uiLabel('Quiz Sound Effects', '练习提示音效', uiMode)}
+              </div>
               <div className="text-[11px] text-slate-500">
                 Play gentle chimes for correct, incorrect, and completed quizzes.
               </div>
@@ -660,7 +668,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <Download className="w-4 h-4 text-sky-600" />
           <h2 className="text-sm font-bold text-slate-900">
-            Backup & Export Data · 数据备份与恢复
+            {uiLabel('Backup & Export Data', '数据备份与恢复', uiMode)}
           </h2>
         </div>
 
@@ -674,7 +682,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4 text-sky-600" />
-            <span>Export Learning Progress (导出 JSON)</span>
+            <span>{uiLabel('Export Learning Progress', '导出 JSON', uiMode, 'parens')}</span>
           </button>
 
           <input
@@ -689,7 +697,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
           >
             <Upload className="w-4 h-4 text-sky-600" />
-            <span>Import Backup (恢复数据)</span>
+            <span>{uiLabel('Import Backup', '恢复数据', uiMode, 'parens')}</span>
           </button>
         </div>
       </div>

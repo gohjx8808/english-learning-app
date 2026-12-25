@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
-import { BilingualText } from './BilingualText';
+import { BilingualText, uiLabel } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface ReadingViewProps {
@@ -145,7 +145,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Reading Comprehension · 阅读理解
+            {uiLabel('Reading Comprehension', '阅读理解', bilingualMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Bilingual everyday passages, highlighted vocabulary lookup, and comprehension checks.
@@ -273,7 +273,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-sky-600" />
                 <h3 className="text-base font-bold text-slate-900">
-                  Comprehension Questions · 理解检测
+                  {uiLabel('Comprehension Questions', '理解检测', bilingualMode)}
                 </h3>
               </div>
 
@@ -427,7 +427,7 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
             <div className="bg-sky-50/90 rounded-3xl border border-sky-200 p-6 space-y-4 shadow-xs animate-in fade-in duration-150">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-sky-700 uppercase tracking-wider">
-                  Word Inspector · 单词解析
+                  {uiLabel('Word Inspector', '单词解析', bilingualMode)}
                 </span>
                 <button
                   onClick={() => setInspectedWord(null)}
@@ -452,9 +452,11 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
                 <p className="text-xs font-mono text-slate-500 mt-0.5">
                   {inspectedWord.phonetic} · {inspectedWord.pos}
                 </p>
-                <p className="text-base font-bold text-sky-900 mt-2">
-                  {inspectedWord.meaningZh}
-                </p>
+                <BilingualText
+                  text={inspectedWord.meaningZh}
+                  mode={bilingualMode}
+                  className="text-base font-bold text-sky-900 mt-2"
+                />
               </div>
             </div>
           )}
@@ -480,7 +482,11 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
                       <span className="text-sm font-bold text-slate-900">{vocab.word}</span>
                       <span className="text-[11px] text-slate-400 font-mono">({vocab.pos})</span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5">{vocab.meaningZh}</p>
+                    <BilingualText
+                      text={vocab.meaningZh}
+                      mode={bilingualMode}
+                      className="text-xs text-slate-600 mt-0.5"
+                    />
                   </div>
                   <TTSButton
                     text={vocab.word}

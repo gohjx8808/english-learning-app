@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
-import { BilingualText } from './BilingualText';
+import { BilingualText, uiLabel, isChineseVisible } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface VocabularyViewProps {
@@ -239,7 +239,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Vocabulary Learning System · 词汇学习库
+            {uiLabel('Vocabulary Learning System', '词汇学习库', bilingualMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Core A2 & B1 English vocabulary with IPA, native TTS, and real example sentences.
@@ -257,7 +257,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Flashcards (卡片)</span>
+            <span>{uiLabel('Flashcards', '卡片', bilingualMode, 'parens')}</span>
           </button>
           <button
             onClick={() => setMode('browse')}
@@ -268,7 +268,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
             }`}
           >
             <ListFilter className="w-3.5 h-3.5" />
-            <span>Browse (列表 {vocabulary.length})</span>
+            <span>{uiLabel('Browse', `列表 ${vocabulary.length}`, bilingualMode, 'parens')}</span>
           </button>
           <button
             onClick={() => {
@@ -282,7 +282,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
             }`}
           >
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Quiz (测试)</span>
+            <span>{uiLabel('Quiz', '测试', bilingualMode, 'parens')}</span>
           </button>
         </div>
       </div>
@@ -357,13 +357,13 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                   {/* Chinese Meaning */}
                   <div>
                     <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                      Translation · 中文释义
+                      {uiLabel('Translation', '中文释义', bilingualMode)}
                     </span>
                     <BilingualText
                       text={currentCard.chinese}
                       mode={bilingualMode === 'english-only' ? 'click' : bilingualMode}
                       className="text-xl font-bold text-slate-900"
-                      label="Click to reveal Chinese · 点击查看中文"
+                      label="Click to reveal Chinese"
                     />
                   </div>
 
@@ -430,7 +430,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
               className="flex items-center justify-center gap-2 py-3 px-4 bg-white border border-amber-300 text-amber-700 hover:bg-amber-50 font-semibold text-sm rounded-xl transition-all cursor-pointer shadow-2xs"
             >
               <AlertCircle className="w-4 h-4 text-amber-500" />
-              <span>Need Practice (需复习)</span>
+              <span>{uiLabel('Need Practice', '需复习', bilingualMode, 'parens')}</span>
             </button>
 
             <button
@@ -441,7 +441,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
               className="flex items-center justify-center gap-2 py-3 px-4 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm rounded-xl transition-all cursor-pointer shadow-xs"
             >
               <Check className="w-4 h-4" />
-              <span>Mark as Learned (已掌握)</span>
+              <span>{uiLabel('Mark as Learned', '已掌握', bilingualMode, 'parens')}</span>
             </button>
           </div>
 
@@ -460,7 +460,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-sky-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
-              <span>Shuffle Deck (随机打乱)</span>
+              <span>{uiLabel('Shuffle Deck', '随机打乱', bilingualMode, 'parens')}</span>
             </button>
 
             <button
@@ -488,7 +488,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search English word, meaning, or Chinese... (搜索单词/释义)"
+                  placeholder={isChineseVisible(bilingualMode)
+                    ? 'Search English word, meaning, or Chinese... (搜索单词/释义)'
+                    : 'Search English word or definition...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-sky-500 transition-colors"
@@ -501,10 +503,10 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                 onChange={(e) => setSelectedStatus(e.target.value)}
                 className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-hidden"
               >
-                <option value="All">All Status (全部状态)</option>
-                <option value="Learned">Learned (已掌握)</option>
-                <option value="Need Practice">Need Practice (需复习)</option>
-                <option value="Unlearned">Unlearned (未学)</option>
+                <option value="All">{uiLabel('All Status', '全部状态', bilingualMode, 'parens')}</option>
+                <option value="Learned">{uiLabel('Learned', '已掌握', bilingualMode, 'parens')}</option>
+                <option value="Need Practice">{uiLabel('Need Practice', '需复习', bilingualMode, 'parens')}</option>
+                <option value="Unlearned">{uiLabel('Unlearned', '未学', bilingualMode, 'parens')}</option>
               </select>
 
               {/* Level filter */}
@@ -513,7 +515,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                 onChange={(e) => setSelectedLevel(e.target.value)}
                 className="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-hidden"
               >
-                <option value="All">All Levels (全部等级)</option>
+                <option value="All">{uiLabel('All Levels', '全部等级', bilingualMode, 'parens')}</option>
                 <option value="A2">CEFR A2</option>
                 <option value="B1">CEFR B1</option>
               </select>

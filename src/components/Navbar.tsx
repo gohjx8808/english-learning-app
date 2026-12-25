@@ -26,6 +26,9 @@ export type NavTab =
   | 'progress' 
   | 'settings';
 
+import { UserSettings } from '../types';
+import { isChineseVisible } from './BilingualText';
+
 interface NavbarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
@@ -34,6 +37,7 @@ interface NavbarProps {
   goalMinutes: number;
   isTimerRunning: boolean;
   onToggleTimer: () => void;
+  bilingualMode?: UserSettings['bilingualMode'];
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -44,7 +48,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   goalMinutes,
   isTimerRunning,
   onToggleTimer,
+  bilingualMode = 'both',
 }) => {
+  const showZh = isChineseVisible(bilingualMode);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const formatTime = (secs: number) => {
@@ -88,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 My English
               </span>
               <span className="text-[11px] font-medium text-slate-400 block -mt-1">
-                我的英语 · A2 → B1
+                {showZh ? '我的英语 · A2 → B1' : 'A2 → B1'}
               </span>
             </div>
           </button>
@@ -101,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <button
                 key={item.id}
-                title={item.zh}
+                title={showZh ? item.zh : item.label}
                 onClick={() => handleTabClick(item.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   isActive
@@ -176,7 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {item.icon}
                   <span>{item.label}</span>
                 </div>
-                <span className="text-xs text-slate-400">{item.zh}</span>
+                {showZh && <span className="text-xs text-slate-400">{item.zh}</span>}
               </button>
             );
           })}

@@ -17,7 +17,7 @@ import {
   Clock
 } from 'lucide-react';
 import { TTSButton } from './TTSButton';
-import { BilingualText } from './BilingualText';
+import { BilingualText, uiLabel, isChineseVisible } from './BilingualText';
 
 interface DashboardViewProps {
   progress: UserProgress;
@@ -68,10 +68,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     (vocabRatio * 0.3 + grammarRatio * 0.25 + readingRatio * 0.2 + listeningRatio * 0.15 + speakingRatio * 0.1) * 100
   );
 
+  const showUiZh = isChineseVisible(bilingualMode);
+
   const dailyQuote = {
     en: 'Consistency is the key to mastering any language.',
     zh: '坚持与持之以恒是掌握任何语言的钥匙。',
-    context: 'Proverb · 每日箴言',
+    context: uiLabel('Proverb', '每日箴言', bilingualMode),
   };
 
   return (
@@ -139,7 +141,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Metric 1: Daily Study Goal */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Daily Goal (今日目标)</span>
+            <span className="text-xs font-medium text-slate-500">{uiLabel('Daily Goal', '今日目标', bilingualMode, 'parens')}</span>
             <Clock className="w-4 h-4 text-sky-500" />
           </div>
           <div className="mt-4">
@@ -161,7 +163,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Metric 2: Streak */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Study Streak (打卡天数)</span>
+            <span className="text-xs font-medium text-slate-500">{uiLabel('Study Streak', '打卡天数', bilingualMode, 'parens')}</span>
             <Flame className="w-4 h-4 text-amber-500 fill-amber-500" />
           </div>
           <div className="mt-4">
@@ -176,7 +178,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Metric 3: Total Vocabulary */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Words Mastered (已掌握)</span>
+            <span className="text-xs font-medium text-slate-500">{uiLabel('Words Mastered', '已掌握', bilingualMode, 'parens')}</span>
             <BookOpen className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="mt-4">
@@ -195,7 +197,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Metric 4: Overall B1 Progress */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">B1 Target Progress (总进度)</span>
+            <span className="text-xs font-medium text-slate-500">{uiLabel('B1 Target Progress', '总进度', bilingualMode, 'parens')}</span>
             <TrendingUp className="w-4 h-4 text-indigo-500" />
           </div>
           <div className="mt-4">
@@ -221,7 +223,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-3">
-              <span className="font-semibold text-sky-600">Daily Recommendation · 今日推荐课程</span>
+              <span className="font-semibold text-sky-600">{uiLabel('Daily Recommendation', '今日推荐课程', bilingualMode)}</span>
               <span>15 min study</span>
             </div>
             <div className="flex items-start justify-between gap-3">
@@ -316,7 +318,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 4. Quick Module Launchers */}
       <div>
         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">
-          Learning Modules · 核心学习模块
+          {uiLabel('Learning Modules', '核心学习模块', bilingualMode)}
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           
@@ -330,7 +332,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-semibold text-sm text-slate-800 block group-hover:text-sky-600 transition-colors">
               Vocabulary
             </span>
-            <span className="text-xs text-slate-400 block mt-0.5">50+ words · 词汇库</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{uiLabel(`${totalWordsCount} words`, '词汇库', bilingualMode)}</span>
           </button>
 
           <button
@@ -343,7 +345,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-semibold text-sm text-slate-800 block group-hover:text-purple-600 transition-colors">
               Listening
             </span>
-            <span className="text-xs text-slate-400 block mt-0.5">MP3 Upload · 听力训练</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{uiLabel('MP3 Upload', '听力训练', bilingualMode)}</span>
           </button>
 
           <button
@@ -356,7 +358,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-semibold text-sm text-slate-800 block group-hover:text-emerald-600 transition-colors">
               Grammar
             </span>
-            <span className="text-xs text-slate-400 block mt-0.5">12 Topics · 语法专练</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{uiLabel(`${totalGrammarCount} Topics`, '语法专练', bilingualMode)}</span>
           </button>
 
           <button
@@ -369,7 +371,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-semibold text-sm text-slate-800 block group-hover:text-amber-600 transition-colors">
               Reading
             </span>
-            <span className="text-xs text-slate-400 block mt-0.5">10 Passages · 阅读理解</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{uiLabel(`${totalReadingCount} Passages`, '阅读理解', bilingualMode)}</span>
           </button>
 
           <button
@@ -382,7 +384,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-semibold text-sm text-slate-800 block group-hover:text-rose-600 transition-colors">
               Speaking
             </span>
-            <span className="text-xs text-slate-400 block mt-0.5">Speech Recognition · 口语</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{uiLabel('Speech Recognition', '口语', bilingualMode)}</span>
           </button>
 
         </div>
@@ -392,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-            Recent Activities · 最近学习记录
+            {uiLabel('Recent Activities', '最近学习记录', bilingualMode)}
           </h3>
           <button
             onClick={() => onNavigate('progress')}
@@ -421,7 +423,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         {act.title}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {act.titleZh} {act.details ? `· ${act.details}` : ''}
+                        {showUiZh
+                          ? `${act.titleZh}${act.details ? ` · ${act.details}` : ''}`
+                          : act.details || ''}
                       </p>
                     </div>
                   </div>

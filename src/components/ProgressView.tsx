@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_PROGRESS } from '../services/storage';
 import { TTSButton } from './TTSButton';
+import { uiLabel, isChineseVisible } from './BilingualText';
 
 interface ProgressViewProps {
   progress: UserProgress;
@@ -94,6 +95,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     onLogActivity('Reset Learning Progress', '重置学习进度', 'Progress restored to clean slate');
   };
 
+  const bilingualMode = progress.settings.bilingualMode;
+  const showUiZh = isChineseVisible(bilingualMode);
+
   return (
     <div className="space-y-6">
       
@@ -101,7 +105,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Learning Progress & Analytics · 学习成就与进度
+            {uiLabel('Learning Progress & Analytics', '学习成就与进度', bilingualMode)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             CEFR A2 milestone tracking, skill mastery radar, study time chart, and activity logs.
@@ -293,7 +297,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-sky-600" />
-                <span>Last 7 Days Study Time (学习时长)</span>
+                <span>{uiLabel('Last 7 Days Study Time', '学习时长', bilingualMode, 'parens')}</span>
               </h3>
               <span className="text-xs text-slate-400">Minutes / Day</span>
             </div>
@@ -336,7 +340,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       {/* 4. Complete Learning Activity History */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
         <h3 className="text-base font-bold text-slate-900">
-          Learning Activity Log · 详细练习记录
+          {uiLabel('Learning Activity Log', '详细练习记录', bilingualMode)}
         </h3>
 
         {progress.activities && progress.activities.length > 0 ? (
@@ -358,7 +362,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         {act.title}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {act.titleZh} {act.details ? `· ${act.details}` : ''}
+                        {showUiZh
+                          ? `${act.titleZh}${act.details ? ` · ${act.details}` : ''}`
+                          : act.details || ''}
                       </p>
                     </div>
                   </div>
