@@ -17,10 +17,14 @@ import {
   Clock
 } from 'lucide-react';
 import { TTSButton } from './TTSButton';
+import { BilingualText } from './BilingualText';
 
 interface DashboardViewProps {
   progress: UserProgress;
   totalWordsCount: number;
+  totalGrammarCount: number;
+  totalReadingCount: number;
+  totalListeningCount: number;
   onNavigate: (tab: NavTab) => void;
   onToggleTimer: () => void;
   isTimerRunning: boolean;
@@ -29,10 +33,14 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   progress,
   totalWordsCount,
+  totalGrammarCount,
+  totalReadingCount,
+  totalListeningCount,
   onNavigate,
   onToggleTimer,
   isTimerRunning,
 }) => {
+  const bilingualMode = progress.settings.bilingualMode;
   const goalMinutes = progress.settings.dailyGoalMinutes || 15;
   const todayMinutes = Math.floor(progress.todayStudySeconds / 60);
   const goalPercent = Math.min(100, Math.round((todayMinutes / goalMinutes) * 100));
@@ -40,9 +48,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const learnedWordsCount = progress.learnedWords.length;
   const needPracticeCount = progress.needPracticeWords.length;
   
-  const grammarCount = progress.completedGrammar.length; // out of 12
-  const readingCount = progress.completedReading.length; // out of 10
-  const listeningCount = progress.completedListening.length; // out of 3+
+  const grammarCount = progress.completedGrammar.length;
+  const readingCount = progress.completedReading.length;
+  const listeningCount = progress.completedListening.length;
   const speakingKeys = Object.keys(progress.speakingPractices || {});
   const speakingCount = speakingKeys.length;
 
@@ -50,10 +58,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Calculate overall progress towards CEFR B1 milestone
   // Weight: vocab 30%, grammar 25%, reading 20%, listening 15%, speaking 10%
-  const vocabRatio = Math.min(1, learnedWordsCount / totalWordsCount);
-  const grammarRatio = Math.min(1, grammarCount / 12);
-  const readingRatio = Math.min(1, readingCount / 10);
-  const listeningRatio = Math.min(1, listeningCount / 3);
+  const vocabRatio = totalWordsCount > 0 ? Math.min(1, learnedWordsCount / totalWordsCount) : 0;
+  const grammarRatio = totalGrammarCount > 0 ? Math.min(1, grammarCount / totalGrammarCount) : 0;
+  const readingRatio = totalReadingCount > 0 ? Math.min(1, readingCount / totalReadingCount) : 0;
+  const listeningRatio = totalListeningCount > 0 ? Math.min(1, listeningCount / totalListeningCount) : 0;
   const speakingRatio = Math.min(1, speakingCount / 10);
   
   const overallB1Progress = Math.round(
@@ -90,8 +98,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             />
           </div>
           <p className="mt-2 text-slate-600 text-sm sm:text-base leading-relaxed">
-            Ready for your 15–30 minute daily English practice? Consistent small steps yield fluency.
-            <span className="block text-xs sm:text-sm text-slate-400 mt-0.5">准备好今天的日常英语练习了吗？每天坚持一步，自然流利自如。</span>
+            Ready for your {goalMinutes}-minute daily English practice? Consistent small steps yield fluency.
+            <BilingualText
+              text="准备好今天的日常英语练习了吗？每天坚持一步，自然流利自如。"
+              mode={bilingualMode}
+              className="block text-xs sm:text-sm text-slate-400 mt-0.5"
+              as="span"
+            />
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -111,7 +124,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }`}
             >
               <Timer className="w-4 h-4 text-sky-600" />
-              <span>{isTimerRunning ? 'Pause Study Timer' : 'Start 15m Study Timer'}</span>
+              <span>{isTimerRunning ? 'Pause Study Timer' : `Start ${goalMinutes}m Study Timer`}</span>
             </button>
           </div>
         </div>
@@ -219,9 +232,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                   Understand when to use specific past time indicators (yesterday, ago) versus general life experiences (ever, already).
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  掌握一般过去时与现在完成时的关键界限，彻底告别中式时态混淆。
-                </p>
+                <BilingualText
+                  text="掌握一般过去时与现在完成时的关键界限，彻底告别中式时态混淆。"
+                  mode={bilingualMode}
+                  className="text-xs text-slate-400 mt-0.5"
+                />
               </div>
               <TTSButton
                 text="Grammar Master: Past Simple versus Present Perfect. Understand when to use specific past time indicators versus general life experiences."
@@ -252,7 +267,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-500">Completed {grammarCount} of 12 grammar topics</span>
+            <span className="text-xs text-slate-500">Completed {grammarCount} of {totalGrammarCount} grammar topics</span>
             <button
               onClick={() => onNavigate('grammar')}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-sky-600 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors cursor-pointer"
@@ -277,9 +292,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <blockquote className="text-base font-semibold text-slate-800 leading-snug">
               “{dailyQuote.en}”
             </blockquote>
-            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-              {dailyQuote.zh}
-            </p>
+            <BilingualText
+              text={dailyQuote.zh}
+              mode={bilingualMode}
+              className="text-xs text-slate-500 mt-2 leading-relaxed"
+            />
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">

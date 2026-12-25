@@ -877,6 +877,15 @@ export function getMatchedSystemVoice(
   const englishVoices = voices.filter((v) => v.lang.startsWith('en'));
   if (englishVoices.length === 0) return null;
 
+  // Respect user's explicitly selected fallback system voice from Settings
+  if (typeof window !== 'undefined') {
+    const preferredUri = localStorage.getItem('my_english_preferred_sys_voice');
+    if (preferredUri) {
+      const explicitMatch = voices.find((v) => v.voiceURI === preferredUri);
+      if (explicitMatch) return explicitMatch;
+    }
+  }
+
   // Strict accent candidates
   const isUK = targetAccent === 'en-GB';
   const accentMatches = englishVoices.filter((v) => {
@@ -971,8 +980,16 @@ export function playWithFallbackNow(text: string): void {
   playNaturalVoice(text, { forceBrowserFallback: true });
 }
 
+// Sound effects toggle synced from user settings
+let soundEffectsEnabled = true;
+
+export function setGlobalSoundEffects(enabled: boolean): void {
+  soundEffectsEnabled = enabled;
+}
+
 // Sound effects for quizzes
 export function playSound(type: 'correct' | 'wrong' | 'complete'): void {
+  if (!soundEffectsEnabled) return;
   try {
     const AudioContextClass =
       window.AudioContext ||

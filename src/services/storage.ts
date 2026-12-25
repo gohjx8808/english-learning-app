@@ -42,6 +42,47 @@ export const DEFAULT_PROGRESS: UserProgress = {
   },
 };
 
+export function normalizeUserProgress(raw: Partial<UserProgress> | null | undefined): UserProgress {
+  const today = new Date().toISOString().split('T')[0];
+  const mergedSettings = {
+    ...DEFAULT_PROGRESS.settings,
+    ...(raw?.settings || {}),
+  };
+
+  // Validate dailyGoalMinutes and speechRate
+  if (!mergedSettings.userName || !mergedSettings.userName.trim()) {
+    mergedSettings.userName = DEFAULT_PROGRESS.settings.userName;
+  }
+  if (!mergedSettings.voiceId) {
+    mergedSettings.voiceId = DEFAULT_PROGRESS.settings.voiceId;
+  }
+  if (!mergedSettings.bilingualMode) {
+    mergedSettings.bilingualMode = DEFAULT_PROGRESS.settings.bilingualMode;
+  }
+  if (typeof mergedSettings.soundEffects !== 'boolean') {
+    mergedSettings.soundEffects = DEFAULT_PROGRESS.settings.soundEffects;
+  }
+
+  return {
+    learnedWords: Array.isArray(raw?.learnedWords) ? raw.learnedWords : [],
+    needPracticeWords: Array.isArray(raw?.needPracticeWords) ? raw.needPracticeWords : [],
+    completedGrammar: Array.isArray(raw?.completedGrammar) ? raw.completedGrammar : [],
+    grammarScores: raw?.grammarScores && typeof raw.grammarScores === 'object' ? raw.grammarScores : {},
+    completedReading: Array.isArray(raw?.completedReading) ? raw.completedReading : [],
+    readingScores: raw?.readingScores && typeof raw.readingScores === 'object' ? raw.readingScores : {},
+    completedListening: Array.isArray(raw?.completedListening) ? raw.completedListening : [],
+    speakingPractices:
+      raw?.speakingPractices && typeof raw.speakingPractices === 'object' ? raw.speakingPractices : {},
+    streak: typeof raw?.streak === 'number' && raw.streak >= 0 ? raw.streak : DEFAULT_PROGRESS.streak,
+    lastActiveDate: typeof raw?.lastActiveDate === 'string' && raw.lastActiveDate ? raw.lastActiveDate : today,
+    todayStudySeconds:
+      typeof raw?.todayStudySeconds === 'number' && raw.todayStudySeconds >= 0 ? raw.todayStudySeconds : 0,
+    weeklyMinutes: raw?.weeklyMinutes && typeof raw.weeklyMinutes === 'object' ? raw.weeklyMinutes : {},
+    activities: Array.isArray(raw?.activities) ? raw.activities : [],
+    settings: mergedSettings,
+  };
+}
+
 export function loadUserProgress(): UserProgress {
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -49,15 +90,15 @@ export function loadUserProgress(): UserProgress {
       saveUserProgress(DEFAULT_PROGRESS);
       return DEFAULT_PROGRESS;
     }
-    const parsed = JSON.parse(raw) as UserProgress;
-    
+    const parsed = normalizeUserProgress(JSON.parse(raw) as Partial<UserProgress>);
+
     // Check streak & date
     const today = new Date().toISOString().split('T')[0];
     if (parsed.lastActiveDate !== today) {
       const lastDate = new Date(parsed.lastActiveDate);
       const currDate = new Date(today);
       const diffDays = Math.round((currDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24));
-      
+
       if (diffDays === 1) {
         // Consecutive day!
         parsed.streak = (parsed.streak || 0) + 1;
@@ -69,12 +110,6 @@ export function loadUserProgress(): UserProgress {
       parsed.todayStudySeconds = 0;
     }
 
-    if (!parsed.settings) {
-      parsed.settings = DEFAULT_PROGRESS.settings;
-    }
-    if (!parsed.weeklyMinutes) {
-      parsed.weeklyMinutes = {};
-    }
     return parsed;
   } catch (err) {
     console.error('Failed to parse progress from localStorage', err);

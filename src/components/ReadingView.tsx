@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ReadingPassage, ReadingVocab, UserProgress } from '../types';
 import { 
   CheckCircle2, 
@@ -15,12 +15,13 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
+import { BilingualText } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface ReadingViewProps {
   passages: ReadingPassage[];
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -30,11 +31,16 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
   onUpdateProgress,
   onLogActivity,
 }) => {
+  const bilingualMode = progress.settings.bilingualMode;
   const [selectedPassageId, setSelectedPassageId] = useState<string>(passages[0]?.id || '');
   const activePassage = passages.find((p) => p.id === selectedPassageId) || passages[0];
 
-  const [showChinese, setShowChinese] = useState(true);
+  const [showChinese, setShowChinese] = useState(() => bilingualMode === 'both');
   const [inspectedWord, setInspectedWord] = useState<ReadingVocab | null>(null);
+
+  useEffect(() => {
+    setShowChinese(bilingualMode === 'both');
+  }, [bilingualMode]);
 
   // Comprehension question answers
   const [userAnswers, setUserAnswers] = useState<Record<string, number>>({});
@@ -79,20 +85,19 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
       playSound('correct');
     }
 
-    let updatedCompleted = [...progress.completedReading];
-    if (!updatedCompleted.includes(activePassage.id)) {
-      updatedCompleted.push(activePassage.id);
-    }
-
-    const updatedScores = {
-      ...progress.readingScores,
-      [activePassage.id]: scorePercent,
-    };
-
-    onUpdateProgress({
-      ...progress,
-      completedReading: updatedCompleted,
-      readingScores: updatedScores,
+    const passageId = activePassage.id;
+    onUpdateProgress((prev) => {
+      const updatedCompleted = prev.completedReading.includes(passageId)
+        ? prev.completedReading
+        : [...prev.completedReading, passageId];
+      return {
+        ...prev,
+        completedReading: updatedCompleted,
+        readingScores: {
+          ...prev.readingScores,
+          [passageId]: scorePercent,
+        },
+      };
     });
 
     onLogActivity(
@@ -202,9 +207,11 @@ export const ReadingView: React.FC<ReadingViewProps> = ({
                     {activePassage.level}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-1">
-                  {activePassage.titleZh}
-                </p>
+                <BilingualText
+                  text={activePassage.titleZh}
+                  mode={showChinese ? 'both' : bilingualMode === 'english-only' ? 'english-only' : 'click'}
+                  className="text-xs sm:text-sm font-semibold text-slate-500 mt-1"
+                />
               </div>
 
               <div className="flex items-center gap-2">

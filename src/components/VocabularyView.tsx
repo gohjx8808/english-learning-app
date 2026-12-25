@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
+import { BilingualText } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface VocabularyViewProps {
   vocabulary: VocabularyWord[];
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -88,25 +89,34 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
     return 'unlearned';
   };
 
+  const bilingualMode = progress.settings.bilingualMode;
+
   const markWord = (id: string, status: 'learned' | 'need_practice') => {
-    let newLearned = [...progress.learnedWords];
-    let newNeedPractice = [...progress.needPracticeWords];
+    const wordText = vocabulary.find((v) => v.id === id)?.word;
+    onUpdateProgress((prev) => {
+      let newLearned = [...prev.learnedWords];
+      let newNeedPractice = [...prev.needPracticeWords];
+
+      if (status === 'learned') {
+        if (!newLearned.includes(id)) newLearned.push(id);
+        newNeedPractice = newNeedPractice.filter((w) => w !== id);
+      } else {
+        if (!newNeedPractice.includes(id)) newNeedPractice.push(id);
+        newLearned = newLearned.filter((w) => w !== id);
+      }
+
+      return {
+        ...prev,
+        learnedWords: newLearned,
+        needPracticeWords: newNeedPractice,
+      };
+    });
 
     if (status === 'learned') {
-      if (!newLearned.includes(id)) newLearned.push(id);
-      newNeedPractice = newNeedPractice.filter((w) => w !== id);
-      onLogActivity('Marked word as Learned', '已掌握单词', vocabulary.find((v) => v.id === id)?.word);
+      onLogActivity('Marked word as Learned', '已掌握单词', wordText);
     } else {
-      if (!newNeedPractice.includes(id)) newNeedPractice.push(id);
-      newLearned = newLearned.filter((w) => w !== id);
-      onLogActivity('Marked word for practice', '加入需复习单词', vocabulary.find((v) => v.id === id)?.word);
+      onLogActivity('Marked word for practice', '加入需复习单词', wordText);
     }
-
-    onUpdateProgress({
-      ...progress,
-      learnedWords: newLearned,
-      needPracticeWords: newNeedPractice,
-    });
   };
 
   // Flashcards navigation
@@ -213,10 +223,11 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
         spread: 60,
         origin: { y: 0.6 },
       });
+      const total = quizQuestions.length || 1;
       onLogActivity(
-        `Completed Vocabulary Quiz: ${quizScore + (selectedOption === quizQuestions[quizIndex].correctIndex ? 1 : 0)}/10`,
+        `Completed Vocabulary Quiz: ${quizScore}/${total}`,
         '完成词汇测验',
-        `${Math.round(((quizScore + (selectedOption === quizQuestions[quizIndex].correctIndex ? 1 : 0)) / 10) * 100)}% accuracy`
+        `${Math.round((quizScore / total) * 100)}% accuracy`
       );
     }
   };
@@ -348,9 +359,12 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                     <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                       Translation · 中文释义
                     </span>
-                    <p className="text-xl font-bold text-slate-900">
-                      {currentCard.chinese}
-                    </p>
+                    <BilingualText
+                      text={currentCard.chinese}
+                      mode={bilingualMode === 'english-only' ? 'click' : bilingualMode}
+                      className="text-xl font-bold text-slate-900"
+                      label="Click to reveal Chinese · 点击查看中文"
+                    />
                   </div>
 
                   {/* English Definition */}
@@ -369,7 +383,11 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                     <p className="text-sm text-slate-700 leading-relaxed">
                       {currentCard.definition}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">{currentCard.definitionZh}</p>
+                    <BilingualText
+                      text={currentCard.definitionZh}
+                      mode={bilingualMode}
+                      className="text-xs text-slate-400 mt-0.5"
+                    />
                   </div>
 
                   {/* Example Sentence */}
@@ -387,9 +405,11 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                         label="Listen"
                       />
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {currentCard.exampleZh}
-                    </p>
+                    <BilingualText
+                      text={currentCard.exampleZh}
+                      mode={bilingualMode}
+                      className="text-xs text-slate-500 mt-1"
+                    />
                   </div>
                 </div>
 
@@ -541,9 +561,11 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                           <span className="text-xs text-slate-400 font-mono">{item.ipa}</span>
                           <span className="text-[11px] text-slate-500 font-medium">({item.pos})</span>
                         </div>
-                        <p className="text-sm font-semibold text-sky-700 mt-1">
-                          {item.chinese}
-                        </p>
+                        <BilingualText
+                          text={item.chinese}
+                          mode={bilingualMode}
+                          className="text-sm font-semibold text-sky-700 mt-1"
+                        />
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -592,7 +614,11 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                         <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs flex items-start justify-between gap-2">
                           <div>
                             <p className="text-slate-800 font-medium italic">“{item.example}”</p>
-                            <p className="text-slate-500 mt-0.5">{item.exampleZh}</p>
+                            <BilingualText
+                              text={item.exampleZh}
+                              mode={bilingualMode}
+                              className="text-slate-500 mt-0.5"
+                            />
                           </div>
                           <TTSButton
                             text={item.example}
@@ -780,7 +806,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
                   Quiz Completed!
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
-                  You scored <span className="text-xl font-bold text-slate-900 tabular-nums">{quizScore}</span> / 10
+                  You scored <span className="text-xl font-bold text-slate-900 tabular-nums">{quizScore}</span> / {quizQuestions.length}
                 </p>
               </div>
 

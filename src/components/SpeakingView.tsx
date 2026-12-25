@@ -18,11 +18,12 @@ import {
 } from 'lucide-react';
 import { speakText, evaluateSpokenSentence } from '../services/speech';
 import { TTSButton } from './TTSButton';
+import { BilingualText } from './BilingualText';
 
 interface SpeakingViewProps {
   items: SpeakingItem[];
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -213,22 +214,20 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
       const evalResult = evaluateSpokenSentence(currentItem.en, spokenTranscript);
       setEvaluation(evalResult);
 
-      // Record progress
-      const prevRecord = progress.speakingPractices[currentItem.id] || { attempts: 0, bestScore: 0 };
-      const updatedRecord = {
-        attempts: prevRecord.attempts + 1,
-        bestScore: Math.max(prevRecord.bestScore, evalResult.score),
-      };
-
-      const updatedProgress: UserProgress = {
-        ...progress,
-        speakingPractices: {
-          ...progress.speakingPractices,
-          [currentItem.id]: updatedRecord,
-        },
-      };
-
-      onUpdateProgress(updatedProgress);
+      const itemId = currentItem.id;
+      onUpdateProgress((prev) => {
+        const prevRecord = prev.speakingPractices[itemId] || { attempts: 0, bestScore: 0 };
+        return {
+          ...prev,
+          speakingPractices: {
+            ...prev.speakingPractices,
+            [itemId]: {
+              attempts: prevRecord.attempts + 1,
+              bestScore: Math.max(prevRecord.bestScore, evalResult.score),
+            },
+          },
+        };
+      });
       onLogActivity('Practiced Speaking Sentence', '练习英语口语句子', `Score: ${evalResult.score}%`);
     }
   }, [isListening, spokenTranscript]);
@@ -254,16 +253,19 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
   const handleSelfRating = (stars: number) => {
     setSelfRating(stars);
     const score = stars * 20;
-    const prevRecord = progress.speakingPractices[currentItem.id] || { attempts: 0, bestScore: 0 };
-    onUpdateProgress({
-      ...progress,
-      speakingPractices: {
-        ...progress.speakingPractices,
-        [currentItem.id]: {
-          attempts: prevRecord.attempts + 1,
-          bestScore: Math.max(prevRecord.bestScore, score),
+    const itemId = currentItem.id;
+    onUpdateProgress((prev) => {
+      const prevRecord = prev.speakingPractices[itemId] || { attempts: 0, bestScore: 0 };
+      return {
+        ...prev,
+        speakingPractices: {
+          ...prev.speakingPractices,
+          [itemId]: {
+            attempts: prevRecord.attempts + 1,
+            bestScore: Math.max(prevRecord.bestScore, score),
+          },
         },
-      },
+      };
     });
     onLogActivity('Self-Rated Spoken Sentence', '自主评测口语句子', `${stars} Stars (${score}%)`);
   };
@@ -356,9 +358,11 @@ export const SpeakingView: React.FC<SpeakingViewProps> = ({
               <p className="text-xs sm:text-sm font-mono text-slate-400">
                 {currentItem.ipa}
               </p>
-              <p className="text-sm sm:text-base font-semibold text-slate-600 pt-1">
-                {currentItem.zh}
-              </p>
+              <BilingualText
+                text={currentItem.zh}
+                mode={progress.settings.bilingualMode}
+                className="text-sm sm:text-base font-semibold text-slate-600 pt-1"
+              />
             </div>
 
             {/* Pronunciation & Rhythm Tip */}

@@ -19,6 +19,7 @@ import {
   setGlobalPlaybackSpeed,
   setGlobalPlaybackVoice,
   setGlobalRepeatMode,
+  setGlobalSoundEffects,
   extractEnglishOnly,
   NATURAL_VOICE_OPTIONS,
   NaturalVoiceOption,
@@ -99,7 +100,7 @@ export const TTSProvider: React.FC<TTSProviderProps> = ({
     };
   }, []);
 
-  // Initialize and keep voice & speed in sync with user settings
+  // Initialize and keep voice, speed & sound effects in sync with user settings
   useEffect(() => {
     if (userSettings.voiceId) {
       setGlobalPlaybackVoice(userSettings.voiceId);
@@ -107,7 +108,8 @@ export const TTSProvider: React.FC<TTSProviderProps> = ({
     if (userSettings.speechRate) {
       setGlobalPlaybackSpeed(userSettings.speechRate);
     }
-  }, [userSettings.voiceId, userSettings.speechRate]);
+    setGlobalSoundEffects(userSettings.soundEffects !== false);
+  }, [userSettings.voiceId, userSettings.speechRate, userSettings.soundEffects]);
 
   // Load cache stats and available system voices
   const refreshCacheStats = useCallback(async () => {
@@ -145,7 +147,10 @@ export const TTSProvider: React.FC<TTSProviderProps> = ({
 
       const voiceId = options?.voiceId || userSettings.voiceId || playbackState.voiceId || 'us-female';
       const speed = options?.speed || userSettings.speechRate || playbackState.speed || 1.0;
-      const accent = userSettings.voiceAccent || currentVoiceOption.accent;
+      const accent =
+        NATURAL_VOICE_OPTIONS.find((v) => v.id === voiceId)?.accent ||
+        userSettings.voiceAccent ||
+        currentVoiceOption.accent;
 
       await playNaturalVoice(clean, {
         voiceId,
@@ -166,7 +171,10 @@ export const TTSProvider: React.FC<TTSProviderProps> = ({
 
       const voiceId = options?.voiceId || userSettings.voiceId || playbackState.voiceId || 'us-female';
       const speed = options?.speed || userSettings.speechRate || playbackState.speed || 1.0;
-      const accent = userSettings.voiceAccent || currentVoiceOption.accent;
+      const accent =
+        NATURAL_VOICE_OPTIONS.find((v) => v.id === voiceId)?.accent ||
+        userSettings.voiceAccent ||
+        currentVoiceOption.accent;
 
       await playParagraphSequence(clean, {
         voiceId,

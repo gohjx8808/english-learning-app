@@ -14,12 +14,13 @@ import {
 } from 'lucide-react';
 import { speakText, playSound } from '../services/speech';
 import { TTSButton } from './TTSButton';
+import { BilingualText } from './BilingualText';
 import confetti from 'canvas-confetti';
 
 interface GrammarViewProps {
   lessons: GrammarLesson[];
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -81,20 +82,19 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
       playSound('wrong');
     }
 
-    let updatedCompleted = [...progress.completedGrammar];
-    if (!updatedCompleted.includes(activeLesson.id)) {
-      updatedCompleted.push(activeLesson.id);
-    }
-
-    const updatedScores = {
-      ...progress.grammarScores,
-      [activeLesson.id]: scorePercent,
-    };
-
-    onUpdateProgress({
-      ...progress,
-      completedGrammar: updatedCompleted,
-      grammarScores: updatedScores,
+    const lessonId = activeLesson.id;
+    onUpdateProgress((prev) => {
+      const updatedCompleted = prev.completedGrammar.includes(lessonId)
+        ? prev.completedGrammar
+        : [...prev.completedGrammar, lessonId];
+      return {
+        ...prev,
+        completedGrammar: updatedCompleted,
+        grammarScores: {
+          ...prev.grammarScores,
+          [lessonId]: scorePercent,
+        },
+      };
     });
 
     onLogActivity(
@@ -103,6 +103,8 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
       `Score: ${correctCount}/${activeLesson.exercises.length} (${scorePercent}%)`
     );
   };
+
+  const bilingualMode = progress.settings.bilingualMode;
 
   return (
     <div className="space-y-6">
@@ -195,11 +197,14 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-sm font-semibold text-sky-800 mt-1">
-                  {activeLesson.titleZh}
-                </p>
+                <BilingualText
+                  text={activeLesson.titleZh}
+                  mode={bilingualMode}
+                  className="text-sm font-semibold text-sky-800 mt-1"
+                />
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  {activeLesson.summary} · {activeLesson.summaryZh}
+                  {activeLesson.summary}
+                  {bilingualMode === 'both' && ` · ${activeLesson.summaryZh}`}
                 </p>
               </div>
 
@@ -278,9 +283,11 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                 <p className="text-sm text-slate-800 leading-relaxed font-medium">
                   {activeLesson.explanationEn}
                 </p>
-                <p className="text-xs text-slate-500 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  {activeLesson.explanationZh}
-                </p>
+                <BilingualText
+                  text={activeLesson.explanationZh}
+                  mode={bilingualMode}
+                  className="text-xs text-slate-500 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100"
+                />
               </div>
 
               {/* Sentence Structures / Formulas */}
@@ -334,7 +341,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     >
                       <div>
                         <p className="font-semibold text-slate-900">{ex.en}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{ex.zh}</p>
+                        <BilingualText text={ex.zh} mode={bilingualMode} className="text-xs text-slate-500 mt-0.5" />
                       </div>
                       <TTSButton
                         text={ex.en}
@@ -360,7 +367,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     >
                       <div>
                         <p className="font-semibold text-slate-900">{ex.en}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{ex.zh}</p>
+                        <BilingualText text={ex.zh} mode={bilingualMode} className="text-xs text-slate-500 mt-0.5" />
                       </div>
                       <TTSButton
                         text={ex.en}
@@ -386,7 +393,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     >
                       <div>
                         <p className="font-semibold text-slate-900">{ex.en}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{ex.zh}</p>
+                        <BilingualText text={ex.zh} mode={bilingualMode} className="text-xs text-slate-500 mt-0.5" />
                       </div>
                       <TTSButton
                         text={ex.en}
@@ -443,7 +450,13 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                     </div>
                     <div className="flex items-start justify-between gap-2 pt-1 border-t border-slate-200/60">
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        💡 {mis.noteEn} ({mis.noteZh})
+                        💡 {mis.noteEn}{' '}
+                        <BilingualText
+                          text={`(${mis.noteZh})`}
+                          mode={bilingualMode}
+                          as="span"
+                          className="text-xs text-slate-500"
+                        />
                       </p>
                       <TTSButton
                         text={mis.noteEn}
@@ -510,7 +523,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                             <p className="text-sm font-bold text-slate-900">
                               {index + 1}. {ex.question}
                             </p>
-                            <p className="text-xs text-slate-400 mt-0.5">{ex.questionZh}</p>
+                            <BilingualText text={ex.questionZh} mode={bilingualMode} className="text-xs text-slate-400 mt-0.5" />
                           </div>
                           <TTSButton
                             text={ex.question}
@@ -583,7 +596,7 @@ export const GrammarView: React.FC<GrammarViewProps> = ({
                             <div>
                               <p className="font-semibold text-slate-800">Explanation:</p>
                               <p>{ex.explanation}</p>
-                              <p className="text-slate-500">{ex.explanationZh}</p>
+                              <BilingualText text={ex.explanationZh} mode={bilingualMode} className="text-slate-500" />
                             </div>
                             <TTSButton
                               text={ex.explanation}

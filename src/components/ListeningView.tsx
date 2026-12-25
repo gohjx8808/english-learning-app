@@ -31,7 +31,7 @@ interface ListeningViewProps {
   lessons: ListeningLesson[];
   onUpdateLessons: (lessons: ListeningLesson[]) => void;
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -81,10 +81,15 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
     currentVoiceOption ||
     NATURAL_VOICE_OPTIONS[0];
 
-  // Learning experience toggles
-  const [showChineseTranslation, setShowChineseTranslation] = useState(true);
+  // Learning experience toggles (initialized from Settings bilingualMode)
+  const bilingualMode = progress.settings.bilingualMode;
+  const [showChineseTranslation, setShowChineseTranslation] = useState(() => bilingualMode === 'both');
   const [isBlindTestMode, setIsBlindTestMode] = useState(false); // Hide transcript for listening comprehension test
   const [audioSourceMode, setAudioSourceMode] = useState<'ai-voice' | 'uploaded-mp3'>('ai-voice');
+
+  useEffect(() => {
+    setShowChineseTranslation(bilingualMode === 'both');
+  }, [bilingualMode]);
 
   // Loaded MP3 URL from user upload (via Blob ObjectURL)
   const [loadedAudioUrl, setLoadedAudioUrl] = useState<string | null>(null);
@@ -172,25 +177,28 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
 
   const handleSpeedChange = (speed: number) => {
     setSpeed(speed);
-    onUpdateProgress({
-      ...progress,
+    onUpdateProgress((prev) => ({
+      ...prev,
       settings: {
-        ...progress.settings,
+        ...prev.settings,
         speechRate: speed,
       },
-    });
+    }));
   };
 
   // Switch voice selection and immediately update centralized store
   const handleVoiceChange = (vId: VoiceProfileId) => {
+    const matched = NATURAL_VOICE_OPTIONS.find((v) => v.id === vId);
     setVoiceId(vId);
-    onUpdateProgress({
-      ...progress,
+    onUpdateProgress((prev) => ({
+      ...prev,
       settings: {
-        ...progress.settings,
+        ...prev.settings,
         voiceId: vId,
+        voiceAccent: matched?.accent || prev.settings.voiceAccent,
+        voiceGender: matched?.gender || prev.settings.voiceGender,
       },
-    });
+    }));
   };
 
   // Click individual sentence to hear and repeat it
@@ -239,24 +247,35 @@ export const ListeningView: React.FC<ListeningViewProps> = ({
       onLogActivity('Uploaded MP3 Audio', '上传自定义听力音频', file.name);
     } catch (err) {
       console.error('Failed to save audio file', err);
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
   // Mark lesson as completed
   const isCompleted = progress.completedListening.includes(activeLesson.id);
   const toggleCompleted = () => {
-    let updatedCompleted = [...progress.completedListening];
-    if (isCompleted) {
-      updatedCompleted = updatedCompleted.filter((id) => id !== activeLesson.id);
-    } else {
-      updatedCompleted.push(activeLesson.id);
-      onLogActivity('Completed Listening Lesson', '完成听力课程', activeLesson.title);
-    }
+    const lessonId = activeLesson.id;
+    const lessonTitle = activeLesson.title;
+    const markingComplete = !isCompleted;
 
-    onUpdateProgress({
-      ...progress,
-      completedListening: updatedCompleted,
+    onUpdateProgress((prev) => {
+      const updatedCompleted = markingComplete
+        ? prev.completedListening.includes(lessonId)
+          ? prev.completedListening
+          : [...prev.completedListening, lessonId]
+        : prev.completedListening.filter((id) => id !== lessonId);
+      return {
+        ...prev,
+        completedListening: updatedCompleted,
+      };
     });
+
+    if (markingComplete) {
+      onLogActivity('Completed Listening Lesson', '完成听力课程', lessonTitle);
+    }
   };
 
   const formatSeconds = (sec: number) => {

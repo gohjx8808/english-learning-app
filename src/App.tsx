@@ -47,21 +47,27 @@ export default function App() {
     return INITIAL_LISTENING_LESSONS;
   });
 
-  // Save progress updates
-  const handleUpdateProgress = (updated: UserProgress) => {
-    setProgress(updated);
-    saveUserProgress(updated);
+  // Save progress updates atomically (supports functional updater to avoid stale closures)
+  const handleUpdateProgress = (
+    updater: UserProgress | ((prev: UserProgress) => UserProgress)
+  ) => {
+    setProgress((prev) => {
+      const updated = typeof updater === 'function' ? updater(prev) : updater;
+      saveUserProgress(updated);
+      return updated;
+    });
   };
 
-  // Activity logger helper
+  // Activity logger helper using latest state
   const handleLogActivity = (title: string, titleZh: string, details?: string) => {
-    const updated = logActivity(progress, {
-      type: currentTab as any,
-      title,
-      titleZh,
-      details,
-    });
-    setProgress(updated);
+    setProgress((prev) =>
+      logActivity(prev, {
+        type: currentTab as any,
+        title,
+        titleZh,
+        details,
+      })
+    );
   };
 
   // Update listening lessons
@@ -106,20 +112,33 @@ export default function App() {
   };
 
   const handleUpdateUserSettings = (updatedSettings: Partial<UserSettings>) => {
-    const updated = {
-      ...progress,
-      settings: {
-        ...progress.settings,
-        ...updatedSettings,
-      },
-    };
-    handleUpdateProgress(updated);
+    setProgress((prev) => {
+      const updated: UserProgress = {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          ...updatedSettings,
+        },
+      };
+      saveUserProgress(updated);
+      return updated;
+    });
   };
 
   const handleResetProgress = () => {
-    const reset = { ...DEFAULT_PROGRESS, settings: progress.settings };
-    setProgress(reset);
-    saveUserProgress(reset);
+    setProgress((prev) => {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const reset: UserProgress = {
+        ...DEFAULT_PROGRESS,
+        lastActiveDate: todayKey,
+        todayStudySeconds: 0,
+        weeklyMinutes: { [todayKey]: 0 },
+        activities: [],
+        settings: prev.settings,
+      };
+      saveUserProgress(reset);
+      return reset;
+    });
   };
 
   return (
@@ -144,6 +163,9 @@ export default function App() {
             <DashboardView
               progress={progress}
               totalWordsCount={VOCABULARY_LIST.length}
+              totalGrammarCount={GRAMMAR_LESSONS.length}
+              totalReadingCount={READING_PASSAGES.length}
+              totalListeningCount={listeningLessons.length}
               onNavigate={setCurrentTab}
               onToggleTimer={handleToggleTimer}
               isTimerRunning={isTimerRunning}

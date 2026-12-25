@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UserProgress, UserSettings, VoiceProfileId } from '../types';
 import { 
   User, 
@@ -15,18 +15,21 @@ import {
   Trash2,
   RefreshCw,
   Radio,
-  Clock
+  Clock,
+  VolumeX,
+  AlertCircle
 } from 'lucide-react';
 import { 
   NATURAL_VOICE_OPTIONS, 
   playNaturalVoice, 
   stopCurrentAudio 
 } from '../services/speech';
+import { normalizeUserProgress } from '../services/storage';
 import { useTTS } from '../context/TTSContext';
 
 interface SettingsViewProps {
   progress: UserProgress;
-  onUpdateProgress: (updated: UserProgress) => void;
+  onUpdateProgress: (updater: UserProgress | ((prev: UserProgress) => UserProgress)) => void;
   onLogActivity: (title: string, titleZh: string, details?: string) => void;
 }
 
@@ -50,21 +53,81 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [settings, setSettings] = useState<UserSettings>({
     ...progress.settings,
     voiceId: progress.settings.voiceId || 'us-female',
+    soundEffects: progress.settings.soundEffects !== false,
   });
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
   const [previewingSystemVoice, setPreviewingSystemVoice] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
+  const [showClearCacheConfirm, setShowClearCacheConfirm] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
-  const handleSave = () => {
-    onUpdateProgress({
-      ...progress,
-      settings,
+  const showNotice = (type: 'success' | 'error', text: string) => {
+    setStatusNotice({ type, text });
+    setTimeout(() => {
+      setStatusNotice((prev) => (prev?.text === text ? null : prev));
+    }, 3500);
+  };
+
+  // Keep voice/speed synced when updated externally (e.g. Global Player or Listening View)
+  useEffect(() => {
+    setSettings((prev) => {
+      if (
+        prev.voiceId === (progress.settings.voiceId || 'us-female') &&
+        prev.voiceAccent === progress.settings.voiceAccent &&
+        prev.voiceGender === progress.settings.voiceGender &&
+        prev.speechRate === progress.settings.speechRate
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        voiceId: progress.settings.voiceId || 'us-female',
+        voiceAccent: progress.settings.voiceAccent,
+        voiceGender: progress.settings.voiceGender,
+        speechRate: progress.settings.speechRate,
+      };
     });
+  }, [
+    progress.settings.voiceId,
+    progress.settings.voiceAccent,
+    progress.settings.voiceGender,
+    progress.settings.speechRate,
+  ]);
+
+  const handleSave = () => {
+    const cleanName = settings.userName.trim() || 'Learner';
+    const matchedVoice =
+      NATURAL_VOICE_OPTIONS.find((v) => v.id === (settings.voiceId || 'us-female')) ||
+      NATURAL_VOICE_OPTIONS[0];
+
+    const finalSettings: UserSettings = {
+      ...settings,
+      userName: cleanName,
+      voiceId: matchedVoice.id,
+      voiceAccent: matchedVoice.accent,
+      voiceGender: matchedVoice.gender,
+      soundEffects: settings.soundEffects !== false,
+    };
+
+    setSettings(finalSettings);
+    setVoiceId(matchedVoice.id);
+    setSpeed(finalSettings.speechRate);
+
+    onUpdateProgress((prev) => ({
+      ...prev,
+      settings: finalSettings,
+    }));
+
+    onLogActivity(
+      'Updated App Settings',
+      '更新学习偏好设置',
+      `Voice: ${matchedVoice.name}, Goal: ${finalSettings.dailyGoalMinutes}m, Speed: ${finalSettings.speechRate}x`
+    );
     setSaveSuccess(true);
+    showNotice('success', 'Settings saved and applied across the app.');
     setTimeout(() => setSaveSuccess(false), 2500);
-    onLogActivity('Updated App Settings', '更新学习偏好设置', `Voice: ${settings.voiceId || 'us-female'}`);
   };
 
   const handlePreviewVoice = async (voiceId: VoiceProfileId, previewText: string, e?: React.MouseEvent) => {
@@ -72,11 +135,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     stopCurrentAudio();
     setPreviewingVoiceId(voiceId);
 
-    // Make sure voice is selected and previewed with its explicit voiceId
+    const matched = NATURAL_VOICE_OPTIONS.find((v) => v.id === voiceId);
+    const updatedVoiceSettings = {
+      voiceId,
+      voiceGender: matched?.gender || 'female',
+      voiceAccent: matched?.accent || 'en-US',
+    } as const;
+
+    setSettings((prev) => ({
+      ...prev,
+      ...updatedVoiceSettings,
+    }));
     setVoiceId(voiceId);
 
     await playNaturalVoice(previewText, {
       voiceId,
+      accent: updatedVoiceSettings.voiceAccent,
       speed: settings.speechRate,
       onEnd: () => setPreviewingVoiceId(null),
       onError: () => setPreviewingVoiceId(null),
@@ -96,38 +170,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     });
   };
 
-  const handleClearCache = async () => {
-    if (window.confirm('Are you sure you want to clear cached audio? New requests will re-download from Gemini.')) {
-      setClearingCache(true);
-      await clearCache();
-      setClearingCache(false);
-    }
+  const handleConfirmClearCache = async () => {
+    setClearingCache(true);
+    await clearCache();
+    setClearingCache(false);
+    setShowClearCacheConfirm(false);
+    showNotice('success', 'Cached audio cleared. New requests will re-download as needed.');
   };
 
   const selectVoice = (voiceId: VoiceProfileId) => {
     const matched = NATURAL_VOICE_OPTIONS.find((v) => v.id === voiceId);
-    const updated = {
-      ...settings,
+    const voicePatch: Partial<UserSettings> = {
       voiceId,
       voiceGender: matched?.gender || 'female',
       voiceAccent: matched?.accent || 'en-US',
     };
-    setSettings(updated);
+    setSettings((prev) => ({ ...prev, ...voicePatch }));
     setVoiceId(voiceId);
-    onUpdateProgress({
-      ...progress,
-      settings: updated,
-    });
+    onUpdateProgress((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        ...voicePatch,
+      },
+    }));
   };
 
   const selectSpeed = (rate: number) => {
-    const updated = { ...settings, speechRate: rate };
-    setSettings(updated);
+    setSettings((prev) => ({ ...prev, speechRate: rate }));
     setSpeed(rate);
-    onUpdateProgress({
-      ...progress,
-      settings: updated,
-    });
+    onUpdateProgress((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        speechRate: rate,
+      },
+    }));
   };
 
   // Export progress as JSON file
@@ -140,6 +218,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     downloadAnchor.click();
     downloadAnchor.remove();
     onLogActivity('Exported Learning Backup', '导出学习进度备份');
+    showNotice('success', 'Learning backup exported as JSON.');
   };
 
   // Import JSON backup
@@ -150,17 +229,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const parsed = JSON.parse(event.target?.result as string) as UserProgress;
-        if (parsed.learnedWords && parsed.settings) {
-          onUpdateProgress(parsed);
-          setSettings(parsed.settings);
-          alert('Learning progress restored successfully from backup file!');
+        const raw = JSON.parse(event.target?.result as string) as Partial<UserProgress>;
+        if (raw && Array.isArray(raw.learnedWords) && raw.settings && typeof raw.settings === 'object') {
+          const normalized = normalizeUserProgress(raw);
+          onUpdateProgress(normalized);
+          setSettings(normalized.settings);
+          setVoiceId(normalized.settings.voiceId || 'us-female');
+          setSpeed(normalized.settings.speechRate || 1.0);
           onLogActivity('Imported Learning Backup', '导入学习进度备份');
+          showNotice('success', 'Learning progress restored successfully from backup file!');
         } else {
-          alert('Invalid backup file format.');
+          showNotice('error', 'Invalid backup file format.');
         }
-      } catch (err) {
-        alert('Failed to parse backup JSON file.');
+      } catch {
+        showNotice('error', 'Failed to parse backup JSON file.');
+      } finally {
+        if (importFileRef.current) {
+          importFileRef.current.value = '';
+        }
       }
     };
     reader.readAsText(file);
@@ -190,12 +276,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <button
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer shrink-0"
         >
           {saveSuccess ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
           <span>{saveSuccess ? 'Saved!' : 'Save Settings'}</span>
         </button>
       </div>
+
+      {/* Inline Status Notice */}
+      {statusNotice && (
+        <div
+          className={`flex items-center gap-2 px-4 py-3 rounded-2xl border text-xs font-medium animate-in fade-in duration-150 ${
+            statusNotice.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {statusNotice.type === 'success' ? (
+            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          )}
+          <span>{statusNotice.text}</span>
+        </div>
+      )}
 
       {/* 2. High-Quality Natural Human-like Voice Selection */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-5">
@@ -364,15 +468,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span>Refresh Stats</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleClearCache}
-            disabled={cacheStats.count === 0 || clearingCache}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 disabled:opacity-50 text-xs font-medium rounded-xl transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>{clearingCache ? 'Clearing...' : 'Clear Audio Cache'}</span>
-          </button>
+          {!showClearCacheConfirm ? (
+            <button
+              type="button"
+              onClick={() => setShowClearCacheConfirm(true)}
+              disabled={cacheStats.count === 0 || clearingCache}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 disabled:opacity-50 text-xs font-medium rounded-xl transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{clearingCache ? 'Clearing...' : 'Clear Audio Cache'}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-rose-700 font-medium">Clear all cached audio?</span>
+              <button
+                type="button"
+                onClick={handleConfirmClearCache}
+                disabled={clearingCache}
+                className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {clearingCache ? 'Clearing...' : 'Confirm'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowClearCacheConfirm(false)}
+                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 4. Natural Fallback System Voice Selector */}
@@ -461,25 +586,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* 6. Bilingual Display Mode */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+      {/* 6. Bilingual Display Mode & Sound Effects */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-5">
         <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
           <Languages className="w-4 h-4 text-sky-600" />
           <h2 className="text-sm font-bold text-slate-900">
-            Bilingual Preference · 双语显示偏好
+            Bilingual Preference & Sound Effects · 双语显示与音效
           </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           {[
             { id: 'both', label: 'Bilingual (Default)', zh: '总是显示中英双语' },
-            { id: 'click', label: 'Click to Reveal', zh: '点击/悬浮才显示中文' },
+            { id: 'click', label: 'Click to Reveal', zh: '点击才显示中文' },
             { id: 'english-only', label: 'English Immersion', zh: '纯英文沉浸模式' },
           ].map((mode) => (
             <button
               key={mode.id}
               type="button"
-              onClick={() => setSettings({ ...settings, bilingualMode: mode.id as any })}
+              onClick={() => setSettings({ ...settings, bilingualMode: mode.id as UserSettings['bilingualMode'] })}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer space-y-1 ${
                 settings.bilingualMode === mode.id
                   ? 'bg-sky-50 border-sky-400 text-sky-900 shadow-2xs font-semibold'
@@ -490,6 +615,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="text-[11px] text-slate-500">{mode.zh}</div>
             </button>
           ))}
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            {settings.soundEffects !== false ? (
+              <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
+            ) : (
+              <VolumeX className="w-4 h-4 text-slate-400 shrink-0" />
+            )}
+            <div>
+              <div className="text-xs font-bold text-slate-800">Quiz Sound Effects · 练习提示音效</div>
+              <div className="text-[11px] text-slate-500">
+                Play gentle chimes for correct, incorrect, and completed quizzes.
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.soundEffects !== false}
+            onClick={() =>
+              setSettings((prev) => ({
+                ...prev,
+                soundEffects: prev.soundEffects === false ? true : false,
+              }))
+            }
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+              settings.soundEffects !== false ? 'bg-sky-500' : 'bg-slate-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs ${
+                settings.soundEffects !== false ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
         </div>
       </div>
 
